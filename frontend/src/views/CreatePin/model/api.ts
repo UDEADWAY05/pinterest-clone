@@ -13,8 +13,8 @@ export async function presignUpload(req: PresignRequest): Promise<PresignResult>
     body: JSON.stringify(req),
   });
   if (!res.ok) throw new Error('Failed to get upload URL');
-  const body: ApiResponse<PresignResult> = await res.json();
-  return body.data;
+  const body: PresignResult = await res.json();
+  return body;
 }
 
 /** Загрузить файл в S3 по presigned URL. */
@@ -55,8 +55,8 @@ export async function createPinRequest(req: CreatePinRequest): Promise<Pin> {
     const errBody = await res.json().catch(() => null);
     throw new Error(errBody?.error?.message ?? 'Failed to create pin');
   }
-  const body: ApiResponse<Pin> = await res.json();
-  return body.data;
+  const body: Pin = await res.json();
+  return body;
 }
 
 export const useCreatePin = () => {

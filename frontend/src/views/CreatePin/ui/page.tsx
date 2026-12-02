@@ -68,7 +68,6 @@ export const CreatePin = () => {
         content_type: data.file.type,
         file_size: data.file.size,
       });
-
       // 2. Загружаем файл в S3
       await uploadFile(presign.upload_url, data.file);
 
