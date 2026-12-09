@@ -1,5 +1,5 @@
 import { fetchUserBoards } from '@/entities/boards';
-import { fetchUserById } from '@/entities/user/api/api';
+import { fetchUserById } from '@/entities/user/api/api.server';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { Trash2, Pencil } from 'lucide-react';
@@ -15,7 +15,6 @@ export const UserProfilePage = async ({ params }: Props) => {
   if (!id || Number.isNaN(numId)) return notFound();
   const user = await fetchUserById(numId);
   const boards = await fetchUserBoards(numId);
-  console.log(boards);
 
   return (
     <div className="max-w-400 m-auto px-5">

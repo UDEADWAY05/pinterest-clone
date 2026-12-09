@@ -1,5 +1,5 @@
-import { ApiResponse } from '@/shared/types/response';
-import { CreatePinRequest, PresignRequest, PresignResult } from './types';
+// import { ApiResponse } from '@/shared/types/response';
+import { CreatePinRequest, PresignRequest, PresignResult } from '../model/types';
 import { Pin } from '@/entities/pin/model/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -25,23 +25,6 @@ export async function uploadFile(uploadUrl: string, file: File): Promise<void> {
     headers: { 'Content-Type': file.type },
   });
   if (!res.ok) throw new Error('Failed to upload file');
-}
-
-/** Прочитать размеры изображения из File. */
-export function getImageDimensions(file: File): Promise<{ width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve({ width: img.naturalWidth, height: img.naturalHeight });
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('Failed to load image'));
-    };
-    img.src = url;
-  });
 }
 
 export async function createPinRequest(req: CreatePinRequest): Promise<Pin> {

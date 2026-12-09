@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
-import { User, UserProfile } from '../model/types';
+import 'server-only';
 import { cookies } from 'next/headers';
+import { User, UserProfile } from '../model/types';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://localhost:8080';
 const baseUrl = typeof window === 'undefined' ? BACKEND_URL : '';
@@ -54,12 +54,4 @@ export const fetchUserById = async (id: number): Promise<UserProfile | null> => 
   const body: UserProfile = await res.json();
   console.log(body);
   return body;
-};
-
-export const useCurrentUser = (initialData?: User | null) => {
-  return useQuery({
-    queryKey: ['user', 'currentUser'],
-    queryFn: () => fetchCurrentUser(),
-    initialData: initialData ?? undefined,
-  });
 };
