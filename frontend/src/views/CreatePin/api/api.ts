@@ -1,5 +1,5 @@
-import { ApiResponse } from '@/shared/types/response';
-import { CreatePinRequest, PresignRequest, PresignResult } from './types';
+// import { ApiResponse } from '@/shared/types/response';
+import { CreatePinRequest, PresignRequest, PresignResult } from '../model/types';
 import { Pin } from '@/entities/pin/model/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -13,8 +13,8 @@ export async function presignUpload(req: PresignRequest): Promise<PresignResult>
     body: JSON.stringify(req),
   });
   if (!res.ok) throw new Error('Failed to get upload URL');
-  const body: ApiResponse<PresignResult> = await res.json();
-  return body.data;
+  const body: PresignResult = await res.json();
+  return body;
 }
 
 /** Загрузить файл в S3 по presigned URL. */
@@ -27,25 +27,8 @@ export async function uploadFile(uploadUrl: string, file: File): Promise<void> {
   if (!res.ok) throw new Error('Failed to upload file');
 }
 
-/** Прочитать размеры изображения из File. */
-export function getImageDimensions(file: File): Promise<{ width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve({ width: img.naturalWidth, height: img.naturalHeight });
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('Failed to load image'));
-    };
-    img.src = url;
-  });
-}
-
 export async function createPinRequest(req: CreatePinRequest): Promise<Pin> {
-  const res = await fetch('/api/pins/create', {
+  const res = await fetch('/api/pins', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
@@ -55,8 +38,8 @@ export async function createPinRequest(req: CreatePinRequest): Promise<Pin> {
     const errBody = await res.json().catch(() => null);
     throw new Error(errBody?.error?.message ?? 'Failed to create pin');
   }
-  const body: ApiResponse<Pin> = await res.json();
-  return body.data;
+  const body: Pin = await res.json();
+  return body;
 }
 
 export const useCreatePin = () => {

@@ -1,7 +1,6 @@
-import { fetchCurrentUser } from '@/entities/user/api/api';
+import { fetchCurrentUser } from '@/entities/user/api/api.server';
 import { Bell, MessageCircle, Search, User } from 'lucide-react';
 import Link from 'next/link';
-import { cookies } from 'next/headers';
 import Image from 'next/image';
 import {
   DropdownMenu,
@@ -9,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
+import { logout } from '@/features/auth/logout';
 
 export const Header = async () => {
   const currentUser = await fetchCurrentUser().catch(() => null);
@@ -62,6 +62,9 @@ export const Header = async () => {
               <Link href={`${currentUser.id}`}>
                 <DropdownMenuItem>Profile</DropdownMenuItem>
               </Link>
+              <button className="w-full" onClick={logout}>
+                <DropdownMenuItem>logout</DropdownMenuItem>
+              </button>
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
