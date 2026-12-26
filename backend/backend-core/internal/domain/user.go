@@ -31,6 +31,7 @@ type UserProfile struct {
 	IsFollowing    bool      `json:"is_following"`
 	IsCurrentUser  bool      `json:"is_current_user"`
 	Bio            string    `json:"bio" bson:"bio"`
+	Permissions Permissions `json:"permissions"`
 }
 
 // id BIGSERIAL PRIMARY KEY,

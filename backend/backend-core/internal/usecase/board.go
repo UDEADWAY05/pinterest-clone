@@ -60,6 +60,10 @@ func (u *BoardUsecase) Create(ctx context.Context, ownerID int64, title string, 
 		return nil, errors.New("title is too long (max 100 characters)")
 	}
 
+	if len(title) < 1 {
+		return nil, errors.New("title is too short (min 1 characters)")
+	}
+
 	board := &domain.Board{
 		OwnerID:   ownerID,
 		Title:     title,

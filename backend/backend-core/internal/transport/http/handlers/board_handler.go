@@ -94,10 +94,9 @@ func (h *BoardHandler) ListMyBoards(w http.ResponseWriter, r *http.Request) {
 
 
 func (h *BoardHandler) GetUserBoards(w http.ResponseWriter, r *http.Request) {
-	userID, err := h.getCurrentUserID(r)
+	userID, err := strconv.ParseInt(r.PathValue("id"), 10, 64);
 	if err != nil {
-		render.Error(w, http.StatusUnauthorized, "UNAUTHORIZED", err.Error(), "")
-		return
+		render.Error(w, http.StatusNotFound, "INTERNAL_ERROR", "user not found", err.Error())
 	}
 
 	boards, err := h.UC.ListUserBoards(r.Context(), userID)
@@ -217,6 +216,35 @@ func (h *BoardHandler) RemoveBoard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// GetBoard возвращает доску.
+// @Summary      Доска
+// @Description  Возвращает доску
+// @Tags         boards
+// @Produce      json
+// @Param        boardId  path  int  true  "ID доски"
+// @Success      200  {object}  render.JSONResponse{data=domain.Board}
+// @Router       /api/boards/{boardId} [get]
+func (h *BoardHandler) GetBoard(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+
+	boardID, err := strconv.ParseInt(r.PathValue("boardId"), 10, 64)
+	if err != nil {
+		render.Error(w, http.StatusBadRequest, "BAD_REQUEST", "invalid board id", "")
+		return
+	}
+
+	board, err := h.UC.GetBoardByID(r.Context(), boardID)
+
+	if err != nil {
+		render.Error(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to load board", err.Error())
+	}
+
+	render.JSON(w, http.StatusOK, board)
 }
 
 // GetBoardPins возвращает пины в доске.

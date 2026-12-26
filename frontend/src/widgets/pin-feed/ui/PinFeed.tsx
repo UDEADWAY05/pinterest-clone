@@ -2,11 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfinitePins, PinCard } from '@/entities/pin';
-import { PaginatedPins, Pin } from '@/entities/pin/model/types';
+import { Pin } from '@/entities/pin/model/types';
 import Link from 'next/link';
+import { ApiPaginatedResponse } from '@/shared/types/response';
+import { InfiniteData } from '@tanstack/react-query';
+
+interface InfinitePinFeedWidgetProps {
+  initialPages?: ApiPaginatedResponse<Pin>[];
+}
 
 interface InfinitePinFeedProps {
-  initialPages?: PaginatedPins[];
+  data: InfiniteData<ApiPaginatedResponse<Pin>, unknown>;
+  isError: boolean;
+  isLoading: boolean;
+  isFetchingNextPage: boolean;
+  hasNextPage: boolean;
+  fetchNextPage: () => void;
 }
 
 const getHeightFromIndex = (index: number) => ((index * 357) % 200) + 150;
@@ -43,10 +54,30 @@ const PinSkeletonGrid = ({ count }: { count: number }) => (
   </div>
 );
 
-export const InfinitePinFeed = ({ initialPages }: InfinitePinFeedProps) => {
+export const InfinitePinFeedWidget = ({ initialPages }: InfinitePinFeedWidgetProps) => {
   const { data, isError, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
     useInfinitePins(initialPages);
 
+  return (
+    <InfinitePinFeed
+      data={data}
+      isError={isError}
+      isLoading={isLoading}
+      isFetchingNextPage={isFetchingNextPage}
+      hasNextPage={hasNextPage}
+      fetchNextPage={fetchNextPage}
+    />
+  );
+};
+
+export const InfinitePinFeed = ({
+  data,
+  isError,
+  isLoading,
+  isFetchingNextPage,
+  hasNextPage,
+  fetchNextPage,
+}: InfinitePinFeedProps) => {
   const columnCount = useColumnCount();
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -94,11 +125,11 @@ export const InfinitePinFeed = ({ initialPages }: InfinitePinFeedProps) => {
       <div className="flex gap-4 items-start">
         {columns.map((colPins, colIdx) => (
           <div key={colIdx} className="flex flex-col gap-4 flex-1 min-w-0">
-            {colPins.map((pin) => (
+            {colPins.map((pin, index) => (
               <div key={pin.id}>
                 <Link href={`/pin/${pin.id.toString()}`}>
                   <PinCard
-                    lazy
+                    lazy={index > 6}
                     height={pin.height}
                     dominantColor={pin.dominant_color}
                     width={pin.width}
