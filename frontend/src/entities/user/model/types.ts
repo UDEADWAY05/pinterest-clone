@@ -6,6 +6,9 @@ export interface User {
   created_at: number;
   bio: string;
   is_current_user: boolean;
+  permissions: {
+    can_edit: boolean;
+  };
 }
 
 export interface UserProfile extends User {

@@ -1,7 +1,7 @@
 import { fetchPinsPaginated } from '@/entities/pin';
 import { Pin } from '@/entities/pin/model/types';
 import { ApiPaginatedResponse } from '@/shared/types/response';
-import { InfinitePinFeed } from '@/widgets/pin-feed/ui/PinFeed';
+import { InfinitePinFeedWidget } from '@/widgets/pin-feed/ui/PinFeed';
 import type { Metadata } from 'next';
 
 // ── Метаданные ─────────────────────────────────────────────────
@@ -24,7 +24,7 @@ export const HomeView = async () => {
   return (
     <main className="min-h-screen pb-10">
       <div className="container mx-auto px-4">
-        <InfinitePinFeed initialPages={initialPages} />
+        <InfinitePinFeedWidget initialPages={initialPages} />
       </div>
     </main>
   );

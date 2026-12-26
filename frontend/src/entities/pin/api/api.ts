@@ -12,6 +12,8 @@ const PAGE_SIZE = 10;
 
 export const fetchPinsPaginated = async (
   cursor?: string,
+  userId?: number,
+  type?: 'created' | 'saved',
   limit: number = PAGE_SIZE,
 ): Promise<ApiPaginatedResponse<Pin>> => {
   const params = new URLSearchParams({ limit: String(limit) });
@@ -32,10 +34,14 @@ export const fetchPin = async (id: string): Promise<Pin | null> => {
   return await res.json();
 };
 
-export const useInfinitePins = (initialPages?: ApiPaginatedResponse<Pin>[]) => {
+export const useInfinitePins = (
+  initialPages?: ApiPaginatedResponse<Pin>[],
+  userId?: number,
+  type?: 'created' | 'saved',
+) => {
   return useInfiniteQuery({
     queryKey: ['pins', 'feed'],
-    queryFn: ({ pageParam }) => fetchPinsPaginated(pageParam),
+    queryFn: ({ pageParam }) => fetchPinsPaginated(pageParam, userId, type),
     initialPageParam: undefined as string | undefined,
     initialData: initialPages
       ? { pages: initialPages, pageParams: initialPages.map(() => undefined as string | undefined) }
