@@ -59,7 +59,7 @@ export const Header = async () => {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <Link href={`${currentUser.id}`}>
+              <Link href={`/${currentUser.id}`}>
                 <DropdownMenuItem>Profile</DropdownMenuItem>
               </Link>
               <button className="w-full" onClick={logout}>

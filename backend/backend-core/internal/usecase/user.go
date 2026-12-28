@@ -45,15 +45,23 @@ func (u *UserUsecase) GetProfile(ctx context.Context, id int64, currentUserID *i
 	if err != nil {
 		return nil, err
 	}
-
+	//TODO: оптимизировать и сделать 1 запрос к бд вместо 4 последовательных
 
 	var isFollowing bool
-	if currentUserID != nil && *currentUserID != id {
-		isFollowing, err = u.Repo.IsFollowing(ctx, *currentUserID, id)
-		if err != nil {
-			return nil, err
-		}
-	}
+	var isCurrentUser bool
+	if currentUserID != nil {
+		if *currentUserID != id {
+			isFollowing, err = u.Repo.IsFollowing(ctx, *currentUserID, id)
+			isCurrentUser = false
+			if err != nil {
+				return nil, err
+			}
+		} else {
+			isCurrentUser = true;
+		};
+	};
+
+	// fmt.Println(*currentUserID, user.ID, *currentUserID == user.ID)
 
 	return &domain.UserProfile{
 		ID:             user.ID,
@@ -66,7 +74,10 @@ func (u *UserUsecase) GetProfile(ctx context.Context, id int64, currentUserID *i
 		FollowersCount: followersCount,
 		FollowingCount: followingCount,
 		IsFollowing:    isFollowing,
-		IsCurrentUser:  currentUserID != nil && *currentUserID == id,
+		IsCurrentUser:  isCurrentUser,
+		Permissions: domain.Permissions{
+			CanEdit: isCurrentUser,
+		},
 	}, nil
 }
 

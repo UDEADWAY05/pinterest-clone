@@ -1,10 +1,10 @@
-export interface PinAuthor {
+export type PinAuthor = {
   id: number;
   display_name: string;
   avatar_url: string;
-}
+};
 
-export interface Pin {
+export type Pin = {
   id: number;
   title: string;
   image_url: string;
@@ -17,4 +17,4 @@ export interface Pin {
   saves_count: number;
   is_saved: boolean;
   likes_count: number;
-}
+};

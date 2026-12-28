@@ -73,7 +73,7 @@ func (r *CachedBoardRepository) GetDefaultBoard(ctx context.Context, userID int6
 }
 
 //NOTE: Нужно подумать как правильно это кешировать и есть ли вообще в этом смысл сейчас при добавлении пина на доску он сразу не появляется в recently pinned доски
-func (r *CachedBoardRepository) ListUserBoards(ctx context.Context, userID int64) ([]domain.BoardWithRecentPins, error) {
+func (r *CachedBoardRepository) ListUserBoards(ctx context.Context, userID, currentUserID int64) ([]domain.BoardWithRecentPins, error) {
 	key := userBoardsKey(userID)
 
 	cached, err := r.cache.Get(ctx, key)
@@ -88,7 +88,7 @@ func (r *CachedBoardRepository) ListUserBoards(ctx context.Context, userID int64
 		log.Printf("cache unmarshal boards:user:%d: %v", userID, err)
 	}
 
-	boards, err := r.wrapped.ListUserBoards(ctx, userID)
+	boards, err := r.wrapped.ListUserBoards(ctx, userID, currentUserID);
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +97,7 @@ func (r *CachedBoardRepository) ListUserBoards(ctx context.Context, userID int64
 	return boards, nil
 }
 
-func (r *CachedBoardRepository) GetBoardByID(ctx context.Context, boardID int64) (*domain.Board, error) {
+func (r *CachedBoardRepository) GetBoardByID(ctx context.Context, boardID, currentUserID int64) (*domain.Board, error) {
 	key := boardKey(boardID)
 
 	cached, err := r.cache.Get(ctx, key)
@@ -112,7 +112,7 @@ func (r *CachedBoardRepository) GetBoardByID(ctx context.Context, boardID int64)
 		log.Printf("cache unmarshal board %d: %v", boardID, err)
 	}
 
-	b, err := r.wrapped.GetBoardByID(ctx, boardID)
+	b, err := r.wrapped.GetBoardByID(ctx, boardID, currentUserID);
 	if err != nil {
 		return nil, err
 	}
@@ -122,7 +122,7 @@ func (r *CachedBoardRepository) GetBoardByID(ctx context.Context, boardID int64)
 }
 
 func (r *CachedBoardRepository) RemoveBoardByID(ctx context.Context, boardID, userID int64) error {
-	if err := r.wrapped.RemovePinFromBoard(ctx, boardID, userID); err != nil {
+	if err := r.wrapped.RemoveBoardByID(ctx, boardID, userID); err != nil {
 		return err
 	}
 	if err := r.cache.Delete(ctx, boardPinsKey(boardID)); err != nil {
@@ -131,8 +131,8 @@ func (r *CachedBoardRepository) RemoveBoardByID(ctx context.Context, boardID, us
 	return nil
 }
 
-func (r *CachedBoardRepository) SavePinToBoard(ctx context.Context, boardID, pinID int64) (*domain.BoardPin, error) {
-	bp, err := r.wrapped.SavePinToBoard(ctx, boardID, pinID)
+func (r *CachedBoardRepository) SavePinToBoard(ctx context.Context, boardID, pinID, userID int64) (*domain.BoardPin, error) {
+	bp, err := r.wrapped.SavePinToBoard(ctx, boardID, pinID, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -143,8 +143,8 @@ func (r *CachedBoardRepository) SavePinToBoard(ctx context.Context, boardID, pin
 	return bp, nil
 }
 
-func (r *CachedBoardRepository) RemovePinFromBoard(ctx context.Context, boardID, pinID int64) error {
-	if err := r.wrapped.RemovePinFromBoard(ctx, boardID, pinID); err != nil {
+func (r *CachedBoardRepository) RemovePinFromBoard(ctx context.Context, boardID, pinID, userID int64) error {
+	if err := r.wrapped.RemovePinFromBoard(ctx, boardID, pinID, userID); err != nil {
 		return err
 	}
 	if err := r.cache.Delete(ctx, boardPinsKey(boardID)); err != nil {

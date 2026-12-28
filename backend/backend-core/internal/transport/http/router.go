@@ -51,6 +51,7 @@ func NewRouter(
 	mux.HandleFunc("GET /api/users/{id}/followers", followHandler.ListFollowers)
 	mux.HandleFunc("GET /api/users/{id}/following", followHandler.ListFollowing)
 	mux.HandleFunc("GET /api/users/{id}/boards", boardHandler.GetUserBoards)
+	mux.HandleFunc("GET /api/boards/{boardId}", boardHandler.GetBoard)
 	mux.HandleFunc("GET /api/boards/{boardId}/pins", boardHandler.GetBoardPins)
 	mux.HandleFunc("POST /api/interactions", interactionHandler.Save)
 	mux.HandleFunc("GET /api/recommendations", recommendationHandler.GetFeed)
@@ -62,7 +63,7 @@ func NewRouter(
 	mux.HandleFunc("POST /api/pins", authMw(pinHandler.CreatePin))
 	mux.HandleFunc("POST /api/auth/logout", authMw(authHandler.Logout))
 	mux.HandleFunc("GET /api/user/current", authMw(authHandler.Current))
-	mux.HandleFunc("GET /api/boards/me", authMw(boardHandler.ListMyBoards))
+	// mux.HandleFunc("GET /api/boards/me", authMw(boardHandler.ListMyBoards))
 	mux.HandleFunc("POST /api/boards", authMw(boardHandler.CreateBoard))
 	mux.HandleFunc("DELETE /api/boards", authMw(boardHandler.RemoveBoard))
 	mux.HandleFunc("POST /api/boards/{boardId}/pins/{pinId}", authMw(boardHandler.SavePinToBoard))
@@ -77,5 +78,6 @@ func NewRouter(
 
 	mux.HandleFunc("GET /swagger/", httpSwagger.WrapHandler)
 
-	return middleware.CorsMiddleware(cfgCors, mux)
+	loggerMw := middleware.LoggerMiddleware(mux)
+	return middleware.CorsMiddleware(cfgCors, loggerMw)
 }

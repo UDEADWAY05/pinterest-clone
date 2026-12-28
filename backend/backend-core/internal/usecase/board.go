@@ -60,6 +60,10 @@ func (u *BoardUsecase) Create(ctx context.Context, ownerID int64, title string, 
 		return nil, errors.New("title is too long (max 100 characters)")
 	}
 
+	if len(title) < 1 {
+		return nil, errors.New("title is too short (min 1 characters)")
+	}
+
 	board := &domain.Board{
 		OwnerID:   ownerID,
 		Title:     title,
@@ -75,23 +79,20 @@ func (u *BoardUsecase) Create(ctx context.Context, ownerID int64, title string, 
 
 // ── Список досок пользователя ────────────────────────────────────────
 
-func (u *BoardUsecase) ListUserBoards(ctx context.Context, userID int64) ([]domain.BoardWithRecentPins, error) {
-	return u.Repo.ListUserBoards(ctx, userID)
+func (u *BoardUsecase) ListUserBoards(ctx context.Context, userID, currentUserID int64) ([]domain.BoardWithRecentPins, error) {
+	return u.Repo.ListUserBoards(ctx, userID, currentUserID)
 }
 
 // ── Получение одной доски ─────────────────────────────────────────────
 
-func (u *BoardUsecase) GetBoardByID(ctx context.Context, boardID int64) (*domain.Board, error) {
-	return u.Repo.GetBoardByID(ctx, boardID)
+func (u *BoardUsecase) GetBoardByID(ctx context.Context, boardID, currentUserID int64) (*domain.Board, error) {
+	return u.Repo.GetBoardByID(ctx, boardID, currentUserID)
 }
 
 func (u *BoardUsecase) RemoveBoardByID(ctx context.Context, boardID int64, userID int64) error {
-	board, err := u.Repo.GetBoardByID(ctx, boardID)
+	_, err := u.Repo.GetBoardByID(ctx, boardID, userID)
 	if err != nil {
 		return errors.New("board not found")
-	}
-	if board.OwnerID != userID {
-		return errors.New("you don't own this board")
 	}
 
 	err = u.Repo.RemoveBoardByID(ctx, boardID, userID)
@@ -110,25 +111,8 @@ func (u *BoardUsecase) RemoveBoardByID(ctx context.Context, boardID int64, userI
 //   - Доска существует и принадлежит пользователю.
 //   - Пин ещё не сохранён в эту доску (избегаем дубликата).
 func (u *BoardUsecase) SavePinToBoard(ctx context.Context, userID, boardID, pinID int64) (*domain.BoardPin, error) {
-	// Проверяем, что доска существует и принадлежит этому пользователю
-	board, err := u.Repo.GetBoardByID(ctx, boardID)
+	bp, err := u.Repo.SavePinToBoard(ctx, boardID, pinID, userID)
 	if err != nil {
-		return nil, errors.New("board not found")
-	}
-	if board.OwnerID != userID {
-		return nil, errors.New("you don't own this board")
-	}
-
-	// Проверяем, что пин существует (не даём сохранять несуществующие пины)
-	if _, err := u.PinRepo.GetPinByID(ctx, pinID); err != nil {
-		return nil, errors.New("pin not found")
-	}
-
-	// Сохраняем. Если пин уже есть — БД вернёт ошибку нарушая PRIMARY KEY,
-	// и SavePinToBoard внутри repository вернёт ошибку.
-	bp, err := u.Repo.SavePinToBoard(ctx, boardID, pinID)
-	if err != nil {
-		// Конвертируем сырую ошибку БД в понятное сообщение
 		return nil, errors.New("pin is already saved or save failed")
 	}
 
@@ -166,51 +150,47 @@ func (u *BoardUsecase) GetDefaultBoard(ctx context.Context, userID int64) (*doma
 // ── Удаление пина из доски ───────────────────────────────────────────
 
 func (u *BoardUsecase) RemovePinFromBoard(ctx context.Context, userID, boardID, pinID int64) error {
-	board, err := u.Repo.GetBoardByID(ctx, boardID)
+	_, err := u.Repo.GetBoardByID(ctx, boardID, userID)
 	if err != nil {
 		return errors.New("board not found")
 	}
-	if board.OwnerID != userID {
-		return errors.New("you don't own this board")
-	}
-
-	if err := u.Repo.RemovePinFromBoard(ctx, boardID, pinID); err != nil {
+	if err := u.Repo.RemovePinFromBoard(ctx, boardID, pinID, userID); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func (u *BoardUsecase) SavePinToProfile(ctx context.Context, userID, pinID int64, sessionId string) error {
-	board, err := u.GetDefaultBoard(ctx, userID)
-	if err != nil {
-		return err
-	}
-	if _, err := u.PinRepo.GetPinByID(ctx, pinID); err != nil {
-		return err
-	}
+// func (u *BoardUsecase) SavePinToProfile(ctx context.Context, userID, pinID int64, sessionId string) error {
+// 	board, err := u.GetDefaultBoard(ctx, userID)
+// 	if err != nil {
+// 		return err
+// 	}
+// 	if _, err := u.PinRepo.GetPinByID(ctx, pinID); err != nil {
+// 		return err
+// 	}
+//
+// 	if _, err := u.Repo.SavePinToBoard(ctx, board.ID, pinID); err != nil {
+// 		return err
+// 	}
+// 	u.recordInteraction(ctx, &userID, sessionId, "save", pinID, map[string]interface{}{"board_id": board.ID})
+// 	return nil
+// }
 
-	if _, err := u.Repo.SavePinToBoard(ctx, board.ID, pinID); err != nil {
-		return err
-	}
-	u.recordInteraction(ctx, &userID, sessionId, "save", pinID, map[string]interface{}{"board_id": board.ID})
-	return nil
-}
 
-
-func (u *BoardUsecase) RemovePinFromProfile(ctx context.Context, userID, pinID int64, sessionId string) error {
-	board, err := u.GetDefaultBoard(ctx, userID)
-	if err != nil {
-		return nil
-	}
-
-	if err := u.Repo.RemovePinFromBoard(ctx, board.ID, pinID); err != nil {
-		return err
-	}
-	u.recordInteraction(ctx, &userID, sessionId, "unsave", pinID, map[string]interface{}{"board_id": board.ID})
-	return nil
-}
-
+// func (u *BoardUsecase) RemovePinFromProfile(ctx context.Context, userID, pinID int64, sessionId string) error {
+// 	board, err := u.GetDefaultBoard(ctx, userID)
+// 	if err != nil {
+// 		return nil
+// 	}
+//
+// 	if err := u.Repo.RemovePinFromBoard(ctx, board.ID, pinID, userID); err != nil {
+// 		return err
+// 	}
+// 	u.recordInteraction(ctx, &userID, sessionId, "unsave", pinID, map[string]interface{}{"board_id": board.ID})
+// 	return nil
+// }
+//
 
 // ── Получение пинов доски ─────────────────────────────────────────────
 

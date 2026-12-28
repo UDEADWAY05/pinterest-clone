@@ -1,12 +1,15 @@
 import { Pin } from '@/entities/pin/model/types';
 
-export interface Board {
+export type Board = {
   id: number;
   title: string;
   pins: Pin[];
-  userId: number;
-}
+  owner_id: number;
+  is_private: boolean;
+};
 
-export interface BoardWithRecentPins extends Board {
+export type BoardWithRecentPins = Board & {
   recent_pins: Pin[];
-}
+};
+
+export type CreateBoardDTO = Pick<Board, 'title' | 'is_private'>;
