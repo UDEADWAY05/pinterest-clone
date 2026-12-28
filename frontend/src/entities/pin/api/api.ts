@@ -40,8 +40,8 @@ export const useInfinitePins = (
   type?: 'created' | 'saved',
 ) => {
   return useInfiniteQuery({
-    queryKey: ['pins', 'feed'],
-    queryFn: ({ pageParam }) => fetchPinsPaginated(pageParam, userId, type),
+    queryKey: ['pins', 'feed', userId, type],
+    queryFn: ({ pageParam }) => fetchPinsPaginated(pageParam, userId),
     initialPageParam: undefined as string | undefined,
     initialData: initialPages
       ? { pages: initialPages, pageParams: initialPages.map(() => undefined as string | undefined) }

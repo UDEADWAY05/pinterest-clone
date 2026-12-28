@@ -63,7 +63,7 @@ func NewRouter(
 	mux.HandleFunc("POST /api/pins", authMw(pinHandler.CreatePin))
 	mux.HandleFunc("POST /api/auth/logout", authMw(authHandler.Logout))
 	mux.HandleFunc("GET /api/user/current", authMw(authHandler.Current))
-	mux.HandleFunc("GET /api/boards/me", authMw(boardHandler.ListMyBoards))
+	// mux.HandleFunc("GET /api/boards/me", authMw(boardHandler.ListMyBoards))
 	mux.HandleFunc("POST /api/boards", authMw(boardHandler.CreateBoard))
 	mux.HandleFunc("DELETE /api/boards", authMw(boardHandler.RemoveBoard))
 	mux.HandleFunc("POST /api/boards/{boardId}/pins/{pinId}", authMw(boardHandler.SavePinToBoard))

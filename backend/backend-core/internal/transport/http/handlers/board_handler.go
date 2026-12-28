@@ -63,6 +63,8 @@ func (h *BoardHandler) CreateBoard(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, http.StatusCreated, board)
 }
 
+
+//Пока deprecated не нужен сейчас
 // ListMyBoards возвращает доски текущего пользователя.
 // @Summary      Мои доски
 // @Description  Возвращает все доски текущего авторизованного пользователя
@@ -71,35 +73,38 @@ func (h *BoardHandler) CreateBoard(w http.ResponseWriter, r *http.Request) {
 // @Success      200  {object}  render.JSONResponse{data=[]domain.Board}
 // @Security     SessionCookie
 // @Router       /api/boards/me [get]
-func (h *BoardHandler) ListMyBoards(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
-
-	userID, err := h.getCurrentUserID(r)
-	if err != nil {
-		render.Error(w, http.StatusUnauthorized, "UNAUTHORIZED", err.Error(), "")
-		return
-	}
-
-	boards, err := h.UC.ListUserBoards(r.Context(), userID)
-	if err != nil {
-		render.Error(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to load boards", err.Error())
-		return
-	}
-
-	render.JSON(w, http.StatusOK, boards)
-}
+// func (h *BoardHandler) ListMyBoards(w http.ResponseWriter, r *http.Request) {
+// 	if r.Method != http.MethodGet {
+// 		w.WriteHeader(http.StatusMethodNotAllowed)
+// 		return
+// 	}
+//
+// 	userID, err := h.getCurrentUserID(r)
+// 	if err != nil {
+// 		render.Error(w, http.StatusUnauthorized, "UNAUTHORIZED", err.Error(), "")
+// 		return
+// 	}
+//
+// 	boards, err := h.UC.ListUserBoards(r.Context(), userID)
+// 	if err != nil {
+// 		render.Error(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to load boards", err.Error())
+// 		return
+// 	}
+//
+// 	render.JSON(w, http.StatusOK, boards)
+// }
 
 
 func (h *BoardHandler) GetUserBoards(w http.ResponseWriter, r *http.Request) {
 	userID, err := strconv.ParseInt(r.PathValue("id"), 10, 64);
 	if err != nil {
 		render.Error(w, http.StatusNotFound, "INTERNAL_ERROR", "user not found", err.Error())
+		return
 	}
 
-	boards, err := h.UC.ListUserBoards(r.Context(), userID)
+	currentUserId, _ := h.getCurrentUserID(r)
+
+	boards, err := h.UC.ListUserBoards(r.Context(), userID, currentUserId)
 	if err != nil {
 		render.Error(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to load boards", err.Error())
 		return
@@ -238,10 +243,13 @@ func (h *BoardHandler) GetBoard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	board, err := h.UC.GetBoardByID(r.Context(), boardID)
+	currentUserId, _ := h.getCurrentUserID(r)
+
+	board, err := h.UC.GetBoardByID(r.Context(), boardID, currentUserId);
 
 	if err != nil {
 		render.Error(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to load board", err.Error())
+		return
 	}
 
 	render.JSON(w, http.StatusOK, board)

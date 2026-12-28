@@ -30,7 +30,7 @@ func (r *BoardRepository) CreateBoard(ctx context.Context, board *domain.Board) 
 	return nil
 }
 
-func (r *BoardRepository) ListUserBoards(ctx context.Context, userID int64) ([]domain.BoardWithRecentPins, error) {
+func (r *BoardRepository) ListUserBoards(ctx context.Context, userID, currentUserID int64) ([]domain.BoardWithRecentPins, error) {
 	rows, err := r.Pool.Query(ctx, `
 		SELECT
     b.id,
@@ -61,8 +61,10 @@ func (r *BoardRepository) ListUserBoards(ctx context.Context, userID int64) ([]d
     LIMIT 3
 		) bp ON TRUE
 		WHERE b.owner_id = $1
+		AND ($2 = b.owner_id OR b.is_private = FALSE)
 		GROUP BY b.id, b.title, b.owner_id, b.is_private, b.created_at, b.is_default;`,
 		userID,
+		currentUserID,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("list user boards: %w", err)
@@ -80,12 +82,12 @@ func (r *BoardRepository) ListUserBoards(ctx context.Context, userID int64) ([]d
 	return boards, nil
 }
 
-func (r *BoardRepository) GetBoardByID(ctx context.Context, boardID int64) (*domain.Board, error) {
+func (r *BoardRepository) GetBoardByID(ctx context.Context, boardID, currentUserID int64) (*domain.Board, error) {
 	var b domain.Board
 	err := r.Pool.QueryRow(ctx, `
 		SELECT id, owner_id, title, is_private, created_at
-		FROM boards WHERE id = $1`,
-		boardID,
+		FROM boards WHERE id = $1 AND (owner_id = $2 OR is_private = FALSE)`,
+		boardID, currentUserID,
 	).Scan(&b.ID, &b.OwnerID, &b.Title, &b.IsPrivate, &b.CreatedAt)
 
 	if err != nil {
@@ -109,13 +111,16 @@ func (r *BoardRepository) RemoveBoardByID(ctx context.Context, boardID int64, us
 
 
 
-func (r *BoardRepository) SavePinToBoard(ctx context.Context, boardID, pinID int64) (*domain.BoardPin, error) {
+func (r *BoardRepository) SavePinToBoard(ctx context.Context, boardID, pinID, userID int64) (*domain.BoardPin, error) {
 	var bp domain.BoardPin
 	err := r.Pool.QueryRow(ctx, `
 		INSERT INTO board_pins (board_id, pin_id)
-		VALUES ($1, $2)
+		SELECT b.id, p.id
+		FROM boards b
+		JOIN pins p ON p.id = $2
+		WHERE b.id = $1 AND b.owner_id = $3
 		RETURNING board_id, pin_id, saved_at`,
-		boardID, pinID,
+		boardID, pinID, userID,
 	).Scan(&bp.BoardID, &bp.PinID, &bp.SavedAt)
 
 	if err != nil {
@@ -124,11 +129,15 @@ func (r *BoardRepository) SavePinToBoard(ctx context.Context, boardID, pinID int
 	return &bp, nil
 }
 
-func (r *BoardRepository) RemovePinFromBoard(ctx context.Context, boardID, pinID int64) error {
+func (r *BoardRepository) RemovePinFromBoard(ctx context.Context, boardID, pinID, userID int64) error {
 	_, err := r.Pool.Exec(ctx, `
-		DELETE FROM board_pins
-		WHERE board_id = $1 AND pin_id = $2`,
-		boardID, pinID,
+		DELETE FROM board_pins bp
+		USING boards b
+		WHERE bp.board_id = $1
+		  AND bp.pin_id = $2
+		  AND b.id = bp.board_id
+		  AND b.owner_id = $3`,
+		boardID, pinID, userID,
 	)
 	if err != nil {
 		return fmt.Errorf("remove pin from board: %w", err)

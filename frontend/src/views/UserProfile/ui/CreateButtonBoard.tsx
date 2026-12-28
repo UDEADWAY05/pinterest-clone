@@ -17,19 +17,20 @@ import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { Plus } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useCreateBoard } from '../api/api.client';
 import { useState } from 'react';
 import z from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 const BoardSchema = z.object({
-  title: z.string().min(1, 'Минимальная длинна 1 символ!'),
+  title: z.string().min(1, 'Минимальная длина 1 символ!'),
   is_private: z.boolean(),
 });
 
 export const CreateButtonBoard = ({ userId }: { userId: number }) => {
   const {
+    control,
     register,
     handleSubmit,
     formState: { errors },
@@ -103,11 +104,22 @@ export const CreateButtonBoard = ({ userId }: { userId: number }) => {
               )}
             </Field>
             <Field orientation="horizontal">
-              <Checkbox {...register('is_private')} id="is_private" name="is_private" />
+              <Controller
+                name="is_private"
+                control={control}
+                render={({ field }) => (
+                  <Checkbox
+                    id={field.name}
+                    name={field.name}
+                    onCheckedChange={field.onChange}
+                    checked={field.value}
+                  />
+                )}
+              />
               <FieldContent>
-                <FieldLabel htmlFor="is_private">Сделать эту доски частной</FieldLabel>
+                <FieldLabel htmlFor="is_private">Сделать эту доску частной</FieldLabel>
                 <FieldDescription>
-                  Доски по умолчанию являются общедоступными, и любой пользователь может их увидет.
+                  Доски по умолчанию являются общедоступными, и любой пользователь может их увидеть.
                   Частные доски видит только автор.
                 </FieldDescription>
               </FieldContent>

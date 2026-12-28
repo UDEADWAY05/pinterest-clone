@@ -12,7 +12,7 @@ interface InfinitePinFeedWidgetProps {
 }
 
 interface InfinitePinFeedProps {
-  data: InfiniteData<ApiPaginatedResponse<Pin>, unknown>;
+  data?: InfiniteData<ApiPaginatedResponse<Pin>, unknown>;
   isError: boolean;
   isLoading: boolean;
   isFetchingNextPage: boolean;
@@ -129,7 +129,7 @@ export const InfinitePinFeed = ({
               <div key={pin.id}>
                 <Link href={`/pin/${pin.id.toString()}`}>
                   <PinCard
-                    lazy={index > 6}
+                    lazy={colIdx + index * columnCount > 6}
                     height={pin.height}
                     dominantColor={pin.dominant_color}
                     width={pin.width}

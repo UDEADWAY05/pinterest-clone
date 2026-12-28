@@ -1,6 +1,6 @@
 'use server';
 
-import { Board, BoardWithRecentPins } from './types';
+import { Board, BoardWithRecentPins } from '../model/types';
 import { cookies } from 'next/headers';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://localhost:8080';

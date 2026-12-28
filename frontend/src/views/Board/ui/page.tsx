@@ -1,4 +1,4 @@
-import { fetchBoardById } from '@/entities/boards/model/api';
+import { fetchBoardById } from '@/entities/boards/api/api';
 import { notFound } from 'next/navigation';
 
 type Props = {
